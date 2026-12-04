@@ -1,0 +1,42 @@
+== 0. Preconditions
+      Vault version: 2.2.2
+      secret/ is KV v2
+      demo-a and demo-b do not exist
+SETUP write policy demo-a-reader
+SETUP create token with policy demo-a-reader
+      token policies: [demo-a-reader]
+
+== 1. Restricted token, secrets absent (needs 'create')
+PASS  control: read absent demo-a                    404 as expected
+PASS  create demo-a                                  403 permission denied
+PASS  create demo-b                                  403 permission denied
+
+== 2. Root creates the secrets
+SETUP create demo-a
+SETUP create demo-b
+
+== 3. Restricted token, secrets present (needs 'update')
+PASS  read demo-a                                    200 as expected
+PASS  read demo-b                                    403 permission denied
+PASS  overwrite demo-a                               403 permission denied
+PASS  overwrite demo-b                               403 permission denied
+
+== 4. Restricted token, policy administration
+SETUP create policy assessment-existing
+PASS  list policies                                  403 permission denied
+PASS  read policy assessment-existing                403 permission denied
+PASS  create policy assessment-new                   403 permission denied
+PASS  update policy assessment-existing              403 permission denied
+PASS  delete policy assessment-existing              403 permission denied
+PASS  control: token still reads demo-a              200 as expected
+
+== 5. Comparison: the original broad policy
+      (200 here demonstrates the problem that demo-a-reader fixes)
+SETUP write policy original-broad
+SETUP create token with policy original-broad
+      token policies: [original-broad]
+PASS  broad policy reads demo-b                      200 as expected
+PASS  broad policy overwrites demo-b                 200 as expected
+PASS  broad policy creates absent demo-c             403 permission denied
+
+RESULT: 16 passed, 0 failed
